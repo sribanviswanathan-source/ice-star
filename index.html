@@ -3,153 +3,187 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ultimate Click Game</title>
+<title>Zombie Survival Level 5</title>
 <style>
-body {
-  background: linear-gradient(135deg,#090979,#020024);
-  color: white;
-  text-align: center;
-  font-family: Arial;
-  padding: 15px;
-}
-.box {
-  max-width: 450px;
-  margin: auto;
-  padding: 20px;
-  background: #ffffff20;
-  border-radius: 20px;
-}
-h1 { color: yellow; }
-.info { font-size: 20px; margin: 12px; }
-#arena {
-  height: 350px;
-  background: #00000055;
-  border-radius: 15px;
-  position: relative;
-  margin-top: 20px;
-  overflow: hidden;
-}
-.item {
-  position: absolute;
-  font-size: 38px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 5px;
-}
-#message {
-  font-size: 20px;
-  color: yellow;
-  margin: 15px;
-}
-#start {
-  background: lime;
-  padding: 15px 25px;
-  border: none;
-  border-radius: 12px;
-  font-size: 20px;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:white;font-family:Arial;text-align:center}
+h1{color:#72ff72;margin:12px}
+#stats{display:flex;justify-content:space-around;flex-wrap:wrap;gap:8px;padding:10px}
+#game{position:relative;width:min(94vw,600px);height:65vh;min-height:400px;max-height:600px;margin:auto;background:linear-gradient(#263b30,#17251d);border:4px solid #72ff72;overflow:hidden;border-radius:12px}
+#player{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);font-size:42px;z-index:3}
+.zombie{position:absolute;font-size:36px;z-index:2}
+.coin{position:absolute;font-size:26px}
+.bullet{position:absolute;font-size:22px;z-index:4}
+#controls{margin:12px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+button{font-size:18px;padding:12px 20px;border:0;border-radius:10px;background:#72ff72;color:#102010;font-weight:bold;touch-action:manipulation}
+#message{font-size:20px;color:#ffe66d;min-height:28px}
 </style>
 </head>
 <body>
-<div class="box">
-<h1>👾 ULTIMATE GAME</h1>
-<div class="info">🏆 Score: <span id="score">0</span></div>
-<div class="info">⭐ Best: <span id="high">0</span></div>
-<div class="info">⏱️ Time: <span id="time">45</span></div>
-<div class="info">❤️ Lives: <span id="lives">3</span></div>
-
-START GAME
-
-<div id="arena"></div>
-<div id="message">Ready for Challenge? 🚀</div>
+<h1>🧟 ZOMBIE SURVIVAL</h1>
+<div id="stats">
+ <span>❤️ Health: <b id="health">100</b></span>
+ <span>🪙 Coins: <b id="coins">0</b></span>
+ <span>⭐ Score: <b id="score">0</b></span>
+ <span>⏱️ Time: <b id="time">60</b></span>
 </div>
+
+<div id="game">
+ <div id="player">🧍🔫</div>
+</div>
+
+<div id="message">Survive for 60 seconds!</div>
+<div id="controls">
+ <button id="left">⬅️ LEFT</button>
+ <button id="shoot">🔫 SHOOT</button>
+ <button id="right">RIGHT ➡️</button>
+</div>
+<button id="restart">🔄 RESTART</button>
+
 <script>
-let score=0;
-let time=45;
-let lives=3;
-let playing=false;
-let timer;
-let spawner;
-let high=Number(localStorage.getItem("ultimateHigh"))||0;
-document.getElementById("high").innerText=high;
-const arena=document.getElementById("arena");
-function createItem(){
+const game=document.getElementById("game");
+const player=document.getElementById("player");
+const healthText=document.getElementById("health");
+const coinsText=document.getElementById("coins");
+const scoreText=document.getElementById("score");
+const timeText=document.getElementById("time");
+const message=document.getElementById("message");
+
+let health,coins,score,time,x,zombies,bullets,playing,spawnTimer,clock;
+let best=Number(localStorage.getItem("zombieBest")||0);
+
+function start(){
+ clearInterval(spawnTimer);
+ clearInterval(clock);
+ document.querySelectorAll(".zombie,.coin,.bullet").forEach(e=>e.remove());
+ health=100;coins=0;score=0;time=60;x=50;
+ zombies=[];bullets=[];playing=true;
+ player.style.left=x+"%";
+ update();
+ message.textContent="Zombies are coming! Shoot them!";
+ spawnTimer=setInterval(spawnZombie,850);
+ clock=setInterval(()=>{
   if(!playing)return;
-  const item=document.createElement("button");
-  item.className="item";
-  let random=Math.random();
-  if(random<0.65){
-    item.innerText="👾";
-    item.dataset.type="enemy";
-  }else if(random<0.85){
-    item.innerText="💎";
-    item.dataset.type="diamond";
-  }else{
-    item.innerText="💣";
-    item.dataset.type="bomb";
-  }
-  item.style.left=Math.random()*(arena.clientWidth-55)+"px";
-  item.style.top=Math.random()*(arena.clientHeight-55)+"px";
-  item.onclick=function(){
-    if(!playing)return;
-    if(item.dataset.type==="enemy"){
-      score+=2;
-      document.getElementById("message").innerText="👾 Enemy caught! +2";
-    }
-    if(item.dataset.type==="diamond"){
-      score+=10;
-      document.getElementById("message").innerText="💎 Diamond! +10";
-    }
-    if(item.dataset.type==="bomb"){
-      score=Math.max(0,score-5);
-      lives--;
-      document.getElementById("message").innerText="💣 Bomb! -5 points";
-      document.getElementById("lives").innerText=lives;
-    }
-    item.remove();
-    document.getElementById("score").innerText=score;
-    if(score>high){
-      high=score;
-      localStorage.setItem("ultimateHigh",high);
-      document.getElementById("high").innerText=high;
-    }
-    if(lives<=0)endGame();
-  };
-  arena.appendChild(item);
-  setTimeout(()=>{
-    if(item.parentNode)item.remove();
-  },2500);
+  time--;
+  if(time<=0){time=0;end(true)}
+  update();
+ },1000);
 }
-function startGame(){
-  clearInterval(timer);
-  clearInterval(spawner);
-  score=0;
-  time=45;
-  lives=3;
-  playing=true;
-  arena.innerHTML="";
-  document.getElementById("score").innerText=score;
-  document.getElementById("time").innerText=time;
-  document.getElementById("lives").innerText=lives;
-  document.getElementById("message").innerText="Catch enemies! Avoid bombs!";
-  document.getElementById("start").disabled=true;
-  spawner=setInterval(createItem,800);
-  timer=setInterval(()=>{
-    time--;
-    document.getElementById("time").innerText=time;
-    if(time<=0)endGame();
-  },1000);
+
+function update(){
+ healthText.textContent=health;
+ coinsText.textContent=coins;
+ scoreText.textContent=score;
+ timeText.textContent=time;
 }
-function endGame(){
-  playing=false;
-  clearInterval(timer);
-  clearInterval(spawner);
-  arena.innerHTML="";
-  document.getElementById("start").disabled=false;
-  document.getElementById("message").innerText=
-    "🎉 GAME OVER! Final Score: "+score;
+
+function move(dir){
+ if(!playing)return;
+ x=Math.max(7,Math.min(93,x+dir*5));
+ player.style.left=x+"%";
 }
+
+function shoot(){
+ if(!playing)return;
+ const b=document.createElement("div");
+ b.className="bullet";
+ b.textContent="💥";
+ b.style.left=x+"%";
+ b.style.bottom="65px";
+ game.appendChild(b);
+ bullets.push({el:b,y:65});
+}
+
+function spawnZombie(){
+ if(!playing)return;
+ const z=document.createElement("div");
+ z.className="zombie";
+ z.textContent=Math.random()<0.12?"👹":"🧟";
+ let zx=8+Math.random()*84;
+ z.style.left=zx+"%";
+ z.style.top="-40px";
+ game.appendChild(z);
+ zombies.push({el:z,x:zx,y:-40,boss:z.textContent==="👹",hp:z.textContent==="👹"?3:1});
+ if(Math.random()<0.5){
+  const c=document.createElement("div");
+  c.className="coin";c.textContent="🪙";
+  c.style.left=(10+Math.random()*80)+"%";
+  c.style.top="-30px";
+  game.appendChild(c);
+ }
+}
+
+function end(win){
+ playing=false;
+ clearInterval(spawnTimer);
+ clearInterval(clock);
+ if(score>best){
+  best=score;
+  localStorage.setItem("zombieBest",best);
+ }
+ message.textContent=win?"🏆 YOU SURVIVED! Best Score: "+best:"💀 GAME OVER! Best Score: "+best;
+}
+
+function loop(){
+ if(playing){
+  zombies.forEach((z,i)=>{
+   z.y+=z.boss?1.6:2.4;
+   z.el.style.top=z.y+"px";
+   if(z.y>game.clientHeight-75){
+    health-=z.boss?25:15;
+    z.el.remove();
+    zombies.splice(i,1);
+    if(health<=0){health=0;end(false)}
+    update();
+   }
+  });
+
+  bullets.forEach((b,i)=>{
+   b.y+=8;
+   b.el.style.bottom=b.y+"px";
+   if(b.y>game.clientHeight){
+    b.el.remove();bullets.splice(i,1);
+   }
+  });
+
+  bullets.forEach((b,bi)=>{
+   zombies.forEach((z,zi)=>{
+    if(Math.abs(z.x-x)<9 && Math.abs(z.y-(game.clientHeight-b.y))<45){
+     z.hp--;
+     b.el.remove();
+     bullets.splice(bi,1);
+     if(z.hp<=0){
+      z.el.remove();zombies.splice(zi,1);
+      score+=z.boss?50:10;
+      update();
+     }
+    }
+   });
+  });
+
+  document.querySelectorAll(".coin").forEach(c=>{
+   let cy=parseFloat(c.style.top||"-30");
+   cy+=3;c.style.top=cy+"px";
+   if(cy>game.clientHeight-90 && Math.abs(parseFloat(c.style.left)-x)<10){
+    coins++;score+=5;c.remove();update();
+   }else if(cy>game.clientHeight)c.remove();
+  });
+ }
+ requestAnimationFrame(loop);
+}
+
+document.getElementById("left").addEventListener("pointerdown",()=>move(-1));
+document.getElementById("right").addEventListener("pointerdown",()=>move(1));
+document.getElementById("shoot").addEventListener("pointerdown",shoot);
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")move(-1);
+ if(e.key==="ArrowRight"||e.key==="d")move(1);
+ if(e.key===" "||e.key==="ArrowUp")shoot();
+});
+document.getElementById("restart").addEventListener("click",start);
+
+start();
+loop();
 </script>
 </body>
 </html>
