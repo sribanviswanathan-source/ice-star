@@ -3,134 +3,152 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Super Click Game Level 2</title>
+<title>Ultimate Click Game</title>
 <style>
 body {
-  background: linear-gradient(135deg,#141e30,#243b55);
+  background: linear-gradient(135deg,#090979,#020024);
   color: white;
-  font-family: Arial;
   text-align: center;
-  padding: 20px;
+  font-family: Arial;
+  padding: 15px;
 }
 .box {
-  max-width: 420px;
+  max-width: 450px;
   margin: auto;
   padding: 20px;
-  background: #ffffff18;
+  background: #ffffff20;
   border-radius: 20px;
 }
 h1 { color: yellow; }
-.info {
-  font-size: 20px;
-  margin: 12px;
-}
+.info { font-size: 20px; margin: 12px; }
 #arena {
-  height: 300px;
-  background: #ffffff20;
+  height: 350px;
+  background: #00000055;
   border-radius: 15px;
   position: relative;
   margin-top: 20px;
   overflow: hidden;
 }
-#target {
+.item {
   position: absolute;
-  left: 40%;
-  top: 40%;
   font-size: 38px;
-  border: none;
   background: none;
+  border: none;
   cursor: pointer;
-  display: none;
+  padding: 5px;
 }
-button {
-  padding: 14px 25px;
+#message {
+  font-size: 20px;
+  color: yellow;
+  margin: 15px;
+}
+#start {
+  background: lime;
+  padding: 15px 25px;
   border: none;
   border-radius: 12px;
-  font-size: 18px;
-  cursor: pointer;
-}
-#start { background: lime; }
-#message {
-  color: yellow;
   font-size: 20px;
-  margin: 15px;
 }
 </style>
 </head>
 <body>
 <div class="box">
-<h1>🎮 SUPER CLICK LEVEL 2</h1>
+<h1>👾 ULTIMATE GAME</h1>
 <div class="info">🏆 Score: <span id="score">0</span></div>
-<div class="info">💎 High Score: <span id="high">0</span></div>
-<div class="info">⏱️ Time: <span id="time">30</span></div>
+<div class="info">⭐ Best: <span id="high">0</span></div>
+<div class="info">⏱️ Time: <span id="time">45</span></div>
 <div class="info">❤️ Lives: <span id="lives">3</span></div>
 
 START GAME
 
-<div id="arena">
-<button id="target" onclick="hitTarget()">🎯</button>
-</div>
-<div id="message">Press START to Play!</div>
+<div id="arena"></div>
+<div id="message">Ready for Challenge? 🚀</div>
 </div>
 <script>
 let score=0;
-let time=30;
+let time=45;
 let lives=3;
 let playing=false;
 let timer;
-let high=Number(localStorage.getItem("level2High"))||0;
+let spawner;
+let high=Number(localStorage.getItem("ultimateHigh"))||0;
 document.getElementById("high").innerText=high;
-function moveTarget(){
-  const arena=document.getElementById("arena");
-  const target=document.getElementById("target");
-  const maxX=arena.clientWidth-target.offsetWidth;
-  const maxY=arena.clientHeight-target.offsetHeight;
-  target.style.left=Math.random()*Math.max(0,maxX)+"px";
-  target.style.top=Math.random()*Math.max(0,maxY)+"px";
+const arena=document.getElementById("arena");
+function createItem(){
+  if(!playing)return;
+  const item=document.createElement("button");
+  item.className="item";
+  let random=Math.random();
+  if(random<0.65){
+    item.innerText="👾";
+    item.dataset.type="enemy";
+  }else if(random<0.85){
+    item.innerText="💎";
+    item.dataset.type="diamond";
+  }else{
+    item.innerText="💣";
+    item.dataset.type="bomb";
+  }
+  item.style.left=Math.random()*(arena.clientWidth-55)+"px";
+  item.style.top=Math.random()*(arena.clientHeight-55)+"px";
+  item.onclick=function(){
+    if(!playing)return;
+    if(item.dataset.type==="enemy"){
+      score+=2;
+      document.getElementById("message").innerText="👾 Enemy caught! +2";
+    }
+    if(item.dataset.type==="diamond"){
+      score+=10;
+      document.getElementById("message").innerText="💎 Diamond! +10";
+    }
+    if(item.dataset.type==="bomb"){
+      score=Math.max(0,score-5);
+      lives--;
+      document.getElementById("message").innerText="💣 Bomb! -5 points";
+      document.getElementById("lives").innerText=lives;
+    }
+    item.remove();
+    document.getElementById("score").innerText=score;
+    if(score>high){
+      high=score;
+      localStorage.setItem("ultimateHigh",high);
+      document.getElementById("high").innerText=high;
+    }
+    if(lives<=0)endGame();
+  };
+  arena.appendChild(item);
+  setTimeout(()=>{
+    if(item.parentNode)item.remove();
+  },2500);
 }
 function startGame(){
   clearInterval(timer);
+  clearInterval(spawner);
   score=0;
-  time=30;
+  time=45;
   lives=3;
   playing=true;
+  arena.innerHTML="";
   document.getElementById("score").innerText=score;
   document.getElementById("time").innerText=time;
   document.getElementById("lives").innerText=lives;
-  document.getElementById("message").innerText="Catch the target! 🎯";
-  document.getElementById("target").style.display="block";
+  document.getElementById("message").innerText="Catch enemies! Avoid bombs!";
   document.getElementById("start").disabled=true;
-  moveTarget();
+  spawner=setInterval(createItem,800);
   timer=setInterval(()=>{
     time--;
     document.getElementById("time").innerText=time;
-    if(time<=0) endGame();
+    if(time<=0)endGame();
   },1000);
-}
-function hitTarget(){
-  if(!playing)return;
-  if(Math.random()<0.2){
-    score+=10;
-    document.getElementById("message").innerText="💎 DIAMOND BONUS +10!";
-  }else{
-    score++;
-    document.getElementById("message").innerText="🔥 NICE HIT!";
-  }
-  document.getElementById("score").innerText=score;
-  moveTarget();
-  if(score>high){
-    high=score;
-    localStorage.setItem("level2High",high);
-    document.getElementById("high").innerText=high;
-  }
 }
 function endGame(){
   playing=false;
   clearInterval(timer);
-  document.getElementById("target").style.display="none";
+  clearInterval(spawner);
+  arena.innerHTML="";
   document.getElementById("start").disabled=false;
   document.getElementById("message").innerText=
-    "🎉 GAME OVER! Your Score: "+score;
+    "🎉 GAME OVER! Final Score: "+score;
 }
 </script>
 </body>
