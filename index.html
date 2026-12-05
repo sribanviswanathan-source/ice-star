@@ -1,341 +1,63 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Level 14 - Monster Battle</title>
-
-<style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: #15152d;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 12px;
-}
-
-h1 {
-  color: #ffd84d;
-}
-
-#battle {
-  max-width: 480px;
-  margin: auto;
-  background: #25254a;
-  border: 3px solid #ffd84d;
-  border-radius: 16px;
-  padding: 15px;
-}
-
-.monster {
-  font-size: 75px;
-  margin: 10px;
-}
-
-.health {
-  height: 18px;
-  background: #555;
-  border-radius: 15px;
-  overflow: hidden;
-  margin: 8px 0;
-}
-
-.bar {
-  height: 100%;
-  width: 100%;
-  background: #4be36b;
-  transition: width 0.3s;
-}
-
-.enemybar {
-  background: #ff5555;
-}
-
-button {
-  border: 0;
-  border-radius: 10px;
-  padding: 13px;
-  margin: 5px;
-  font-size: 17px;
-  font-weight: bold;
-  background: #ffd84d;
-  color: #222;
-  touch-action: manipulation;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-#message {
-  min-height: 55px;
-  color: #ffe66d;
-  line-height: 1.5;
-}
-
-#score {
-  color: #7dffb2;
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monster Battle Game</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<h1>🐲 MONSTER BATTLE</h1>
+    <h1>🐲 MONSTER BATTLE</h1>
 
-<h3>🏆 Battle: <span id="round">1</span>/3</h3>
-<h3 id="score">⭐ Wins: 0</h3>
+    <h3>🏆 Battle: <span id="round">1</span> / 3</h3>
+    <h3 id="score">⭐ Wins: 0</h3>
 
-<div id="battle">
+    <main id="battle">
 
-  <h2>🧙 YOUR MONSTER</h2>
-  <div class="monster" id="hero">🐲</div>
+        <h2>🧙 YOUR MONSTER</h2>
+        <div class="monster" id="hero">🐲</div>
 
-  <div>❤️ Health: <span id="heroHP">100</span></div>
-  <div class="health">
-    <div class="bar" id="heroBar"></div>
-  </div>
+        <div class="health-label">
+            ❤️ Health: <span id="heroHP">100</span>
+        </div>
 
-  <hr>
+        <div class="health">
+            <div class="bar" id="heroBar"></div>
+        </div>
 
-  <h2>👹 ENEMY MONSTER</h2>
-  <div class="monster" id="enemy">👹</div>
+        <hr>
 
-  <div>❤️ Health: <span id="enemyHP">100</span></div>
-  <div class="health">
-    <div class="bar enemybar" id="enemyBar"></div>
-  </div>
+        <h2>👹 ENEMY MONSTER</h2>
+        <div class="monster" id="enemy">👹</div>
 
-  <div id="message" aria-live="polite">
-    The battle begins! Choose your attack!
-  </div>
+        <div class="health-label">
+            ❤️ Health: <span id="enemyHP">100</span>
+        </div>
 
-  <button id="attack">⚔️ ATTACK</button>
-  <button id="special">🔥 SPECIAL ATTACK</button>
-  <button id="heal">❤️ HEAL</button>
+        <div class="health">
+            <div class="bar enemybar" id="enemyBar"></div>
+        </div>
 
-  <br>
+        <div id="message">
+            Welcome to Monster Battle! Choose your attack to begin.
+        </div>
 
-  <button id="next" hidden>NEXT BATTLE ➡️</button>
-  <button id="restart">🔄 RESTART</button>
+        <div class="buttons">
+            <button id="attack">⚔️ ATTACK</button>
+            <button id="special">🔥 SPECIAL ATTACK</button>
+            <button id="heal">❤️ HEAL</button>
+        </div>
 
-</div>
+        <div class="buttons">
+            <button id="next" hidden>NEXT BATTLE ➡️</button>
+            <button id="restart">🔄 RESTART</button>
+        </div>
 
-<script>
-const heroNames = ["🐲", "🦖", "🦁"];
-const enemyNames = ["👹", "🐉", "🦂"];
+    </main>
 
-let heroHP;
-let enemyHP;
-let round;
-let wins;
-let playing;
-let specialReady;
-let potionReady;
-let waiting = false;
-let enemyTimer;
-
-const $ = id => document.getElementById(id);
-
-function start() {
-  clearTimeout(enemyTimer);
-
-  heroHP = 100;
-  enemyHP = 100;
-  round = 1;
-  wins = 0;
-  playing = true;
-  waiting = false;
-  specialReady = true;
-  potionReady = true;
-
-  $("next").hidden = true;
-
-  $("message").textContent =
-    "The battle begins! Choose your attack!";
-
-  showMonsters();
-  update();
-  enableButtons();
-}
-
-function showMonsters() {
-  $("hero").textContent = heroNames[(round - 1) % 3];
-  $("enemy").textContent = enemyNames[(round - 1) % 3];
-}
-
-function update() {
-  $("heroHP").textContent = heroHP;
-  $("enemyHP").textContent = enemyHP;
-
-  $("heroBar").style.width = heroHP + "%";
-  $("enemyBar").style.width = enemyHP + "%";
-
-  $("round").textContent = round;
-  $("score").textContent = "⭐ Wins: " + wins;
-}
-
-function enableButtons() {
-  $("attack").disabled = !playing;
-  $("special").disabled = !playing || !specialReady;
-  $("heal").disabled = !playing || !potionReady;
-}
-
-function enemyTurn() {
-  if (!playing) return;
-
-  const damage = 10 + Math.floor(Math.random() * 11);
-
-  heroHP = Math.max(0, heroHP - damage);
-
-  $("message").textContent =
-    "👹 Enemy attacked! You lost " + damage + " HP.";
-
-  update();
-
-  if (heroHP <= 0) {
-    playing = false;
-    $("message").textContent =
-      "💀 GAME OVER! Press RESTART to try again.";
-  }
-
-  waiting = false;
-  enableButtons();
-}
-
-function playerAction() {
-  if (!playing || waiting) return false;
-
-  waiting = true;
-  enableButtons();
-
-  return true;
-}
-
-function attack() {
-  if (!playerAction()) return;
-
-  const damage = 15 + Math.floor(Math.random() * 16);
-
-  enemyHP = Math.max(0, enemyHP - damage);
-
-  $("message").textContent =
-    "⚔️ Great attack! Enemy lost " + damage + " HP.";
-
-  update();
-  checkWin();
-
-  if (playing) {
-    enemyTimer = setTimeout(enemyTurn, 700);
-  } else {
-    waiting = false;
-    enableButtons();
-  }
-}
-
-function special() {
-  if (!playing || waiting || !specialReady) return;
-  if (!playerAction()) return;
-
-  specialReady = false;
-
-  const damage = 35 + Math.floor(Math.random() * 16);
-
-  enemyHP = Math.max(0, enemyHP - damage);
-
-  $("message").textContent =
-    "🔥 SUPER ATTACK! Enemy lost " + damage + " HP!";
-
-  update();
-  checkWin();
-
-  if (playing) {
-    enemyTimer = setTimeout(enemyTurn, 700);
-  } else {
-    waiting = false;
-    enableButtons();
-  }
-}
-
-function heal() {
-  if (!playing || waiting || !potionReady) return;
-
-  if (heroHP === 100) {
-    $("message").textContent =
-      "Your health is already full!";
-    return;
-  }
-
-  if (!playerAction()) return;
-
-  potionReady = false;
-  heroHP = Math.min(100, heroHP + 30);
-
-  $("message").textContent =
-    "❤️ Healing potion used! You gained health.";
-
-  update();
-
-  enemyTimer = setTimeout(enemyTurn, 700);
-}
-
-function checkWin() {
-  if (enemyHP <= 0) {
-    playing = false;
-    wins++;
-
-    update();
-
-    if (round === 3) {
-      $("message").textContent =
-        "🏆 CHAMPION! You won all three battles!";
-    } else {
-      $("message").textContent =
-        "🎉 Enemy defeated! Get ready for the next battle!";
-      $("next").hidden = false;
-    }
-  }
-}
-
-function nextBattle() {
-  if (round >= 3) return;
-
-  clearTimeout(enemyTimer);
-
-  round++;
-  heroHP = 100;
-  enemyHP = 100;
-
-  playing = true;
-  waiting = false;
-  specialReady = true;
-  potionReady = true;
-
-  $("next").hidden = true;
-
-  $("message").textContent =
-    "⚔️ Battle " + round + " has started!";
-
-  showMonsters();
-  update();
-  enableButtons();
-}
-
-$("attack").addEventListener("click", attack);
-$("special").addEventListener("click", special);
-$("heal").addEventListener("click", heal);
-$("next").addEventListener("click", nextBattle);
-$("restart").addEventListener("click", start);
-
-start();
-</script>
+    <script src="script.js"></script>
 
 </body>
 </html>
