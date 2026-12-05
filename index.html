@@ -1,56 +1,130 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="UTF-8">
+    <title>Running Adventure Game</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My First Game</title>
-    <style>
-        body {
-            text-align: center;
-            background: #111827;
-            color: white;
-            font-family: Arial;
-            padding-top: 50px;
-        }
-
-        h1 {
-            color: yellow;
-        }
-
-        #score {
-            font-size: 25px;
-        }
-
-        button {
-            background: orange;
-            color: black;
-            padding: 15px 30px;
-            font-size: 20px;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-        }
-    </style>
+<style>
+    body {
+        text-align: center;
+        background: #87CEEB;
+        font-family: Arial;
+        margin: 0;
+    }
+    h1 {
+        color: darkblue;
+    }
+    #game {
+        width: 95%;
+        max-width: 600px;
+        height: 300px;
+        background: lightgreen;
+        margin: auto;
+        position: relative;
+        overflow: hidden;
+        border: 4px solid black;
+    }
+    #player {
+        position: absolute;
+        bottom: 20px;
+        left: 50px;
+        font-size: 45px;
+    }
+    #obstacle {
+        position: absolute;
+        bottom: 20px;
+        right: -40px;
+        font-size: 40px;
+    }
+    #score {
+        font-size: 25px;
+        font-weight: bold;
+    }
+    button {
+        padding: 15px 30px;
+        background: orange;
+        border: none;
+        border-radius: 10px;
+        font-size: 20px;
+        margin: 10px;
+    }
+</style>
 </head>
 <body>
+<h1>🏃 Running Adventure</h1>
+<p id="score">Score: 0</p>
+<div id="game">
+    <div id="player">🏃</div>
+    <div id="obstacle">🌵</div>
+</div>
 
-    <h1>🎮 My First Game</h1>
+JUMP ⬆️
+RESTART 🔄
 
-    <p>Click the button and earn points!</p>
-
-    <h2 id="score">Score: 0</h2>
-
-    <button onclick="addScore()">CLICK ME!</button>
-
-    <script>
-        let score = 0;
-
-        function addScore() {
-            score++;
-            document.getElementById("score").innerText =
-                "Score: " + score;
-        }
-    </script>
-
+<h2 id="message">Press JUMP to play!</h2>
+<script>
+let player = document.getElementById("player");
+let obstacle = document.getElementById("obstacle");
+let scoreText = document.getElementById("score");
+let message = document.getElementById("message");
+let score = 0;
+let jumping = false;
+let playing = false;
+let gameOver = false;
+let obstacleX = 600;
+let playerY = 20;
+let speed = 5;
+let timer;
+function jump() {
+    if (gameOver) return;
+    if (!playing) {
+        playing = true;
+        message.innerText = "Keep Running!";
+        timer = setInterval(updateGame, 30);
+    }
+    if (jumping) return;
+    jumping = true;
+    playerY = 120;
+    player.style.bottom = playerY + "px";
+    setTimeout(() => {
+        playerY = 20;
+        player.style.bottom = "20px";
+        jumping = false;
+    }, 500);
+}
+function updateGame() {
+    obstacleX -= speed;
+    if (obstacleX < -40) {
+        obstacleX = 600;
+        score++;
+        speed += 0.2;
+        scoreText.innerText = "Score: " + score;
+    }
+    obstacle.style.left = obstacleX + "px";
+    if (obstacleX < 100 && obstacleX > 30 && !jumping) {
+        endGame();
+    }
+}
+function endGame() {
+    clearInterval(timer);
+    gameOver = true;
+    playing = false;
+    message.innerText = "GAME OVER! Score: " + score;
+}
+function restart() {
+    clearInterval(timer);
+    score = 0;
+    speed = 5;
+    obstacleX = 600;
+    playerY = 20;
+    jumping = false;
+    playing = false;
+    gameOver = false;
+    player.style.bottom = "20px";
+    obstacle.style.left = "auto";
+    obstacle.style.right = "-40px";
+    scoreText.innerText = "Score: 0";
+    message.innerText = "Press JUMP to play!";
+}
+</script>
 </body>
 </html>
