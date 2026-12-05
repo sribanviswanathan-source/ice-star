@@ -2,194 +2,226 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Level 10 - Dragon Boss Battle</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Level 11 - Treasure Adventure</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#160b20;color:white;
- font-family:Arial;text-align:center
-}
-h1{color:#ffb347}
+body{margin:0;background:#101b25;color:white;text-align:center;font-family:Arial}
+h1{color:#ffd54a}
 #stats{display:flex;justify-content:space-around;padding:10px}
-#arena{
- width:min(94vw,500px);height:65vh;min-height:400px;
- max-height:600px;margin:auto;position:relative;
- overflow:hidden;border:4px solid orange;border-radius:12px;
- background:linear-gradient(#32134b,#120d20);
-}
-#player{position:absolute;bottom:20px;left:45%;font-size:42px}
-#boss{position:absolute;top:35px;left:40%;font-size:65px}
-#bossHealth{
- position:absolute;top:10px;left:10%;width:80%;
- height:12px;background:#555;border-radius:10px;overflow:hidden
-}
-#bossBar{height:100%;width:100%;background:#ff3030}
-.fire{position:absolute;font-size:24px}
+canvas{display:block;width:min(94vw,500px);height:auto;margin:auto;border:4px solid #ffd54a;background:#24452d;touch-action:none}
 #message{color:#ffe66d;min-height:28px;padding:8px}
-.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:10px}
-button{
- padding:13px 18px;border:0;border-radius:10px;
- font-size:19px;font-weight:bold;background:#ffb347;
- touch-action:manipulation
-}
+.controls{display:flex;justify-content:center;gap:12px;margin:10px}
+button{font-size:21px;padding:12px 20px;border:0;border-radius:10px;background:#ffd54a;font-weight:bold;touch-action:manipulation}
+#restart{margin-bottom:20px}
 </style>
 </head>
 <body>
 
-<h1>🐉 DRAGON BOSS BATTLE</h1>
-
+<h1>🗡️ TREASURE ADVENTURE</h1>
 <div id="stats">
- <span>❤️ Health: <b id="health">100</b></span>
+ <span>💎 Gems: <b id="gems">0</b>/5</span>
+ <span>❤️ Lives: <b id="lives">3</b></span>
  <span>⭐ Score: <b id="score">0</b></span>
- <span>👹 Boss: <b id="bossHP">100</b>%</span>
 </div>
 
-<div id="arena">
- <div id="bossHealth"><div id="bossBar"></div></div>
- <div id="boss">🐉</div>
- <div id="player">🛡️🧙</div>
-</div>
+<canvas id="game" width="500" height="500"></canvas>
 
-<div id="message">Defeat the Dragon Boss!</div>
+<div id="message">Collect 5 diamonds and find the exit! 🚪</div>
 
 <div class="controls">
- <button id="left">⬅️ LEFT</button>
- <button id="attack">🔥 ATTACK</button>
- <button id="right">RIGHT ➡️</button>
+ <button id="up">⬆️</button>
+</div>
+<div class="controls">
+ <button id="left">⬅️</button>
+ <button id="down">⬇️</button>
+ <button id="right">➡️</button>
 </div>
 <button id="restart">🔄 RESTART</button>
 
 <script>
-const arena=document.getElementById("arena");
-const player=document.getElementById("player");
-const boss=document.getElementById("boss");
-const healthText=document.getElementById("health");
-const scoreText=document.getElementById("score");
-const bossText=document.getElementById("bossHP");
-const bossBar=document.getElementById("bossBar");
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+const gemsEl=document.getElementById("gems");
+const livesEl=document.getElementById("lives");
+const scoreEl=document.getElementById("score");
 const message=document.getElementById("message");
 
-let x=50,health=100,bossHP=100,score=0;
-let playing=true,shots=[],enemyShots=[];
-let lastEnemy=0,lastAttack=0;
-let best=Number(localStorage.getItem("dragonBest")||0);
+const tile=50;
+const map=[
+"##########",
+"#........#",
+"#..#.....#",
+"#........#",
+"#.....#..#",
+"#........#",
+"#..#.....#",
+"#........#",
+"#........#",
+"##########"
+];
 
-function update(){
- healthText.textContent=health;
- scoreText.textContent=score;
- bossText.textContent=bossHP;
- bossBar.style.width=bossHP+"%";
-}
-
-function move(d){
- if(!playing)return;
- x=Math.max(7,Math.min(93,x+d*6));
- player.style.left=(x-5)+"%";
-}
-
-function attack(){
- if(!playing)return;
- const f=document.createElement("div");
- f.className="fire";
- f.textContent="🔥";
- f.style.left=x+"%";
- f.style.bottom="70px";
- arena.appendChild(f);
- shots.push({el:f,y:70});
-}
-
-function enemyAttack(){
- if(!playing)return;
- const f=document.createElement("div");
- f.className="fire";
- f.textContent="☄️";
- f.style.left=(10+Math.random()*80)+"%";
- f.style.top="100px";
- arena.appendChild(f);
- enemyShots.push({el:f,y:100});
-}
-
-function finish(win){
- if(!playing)return;
- playing=false;
- if(win){
-  score+=100;
-  message.textContent="🏆 YOU DEFEATED THE DRAGON! YOU WIN!";
- }else{
-  message.textContent="💀 GAME OVER! Try Again!";
- }
- if(score>best){
-  best=score;
-  localStorage.setItem("dragonBest",best);
- }
- scoreText.textContent=score;
-}
+let player,gems,monsters,lives,score,playing,keys,exitOpen;
 
 function reset(){
- shots.forEach(s=>s.el.remove());
- enemyShots.forEach(s=>s.el.remove());
- shots=[];enemyShots=[];
- x=50;health=100;bossHP=100;score=0;
- playing=true;lastEnemy=0;lastAttack=0;
- player.style.left="45%";
- boss.textContent="🐉";
- message.textContent="Defeat the Dragon Boss!";
+ player={x:75,y:75};
+ gems=[
+  {x:175,y:75},
+  {x:375,y:125},
+  {x:125,y:225},
+  {x:325,y:325},
+  {x:425,y:425}
+ ];
+ monsters=[
+  {x:275,y:125,dx:2,dy:0},
+  {x:375,y:375,dx:0,dy:2}
+ ];
+ lives=3;score=0;playing=true;
+ exitOpen=false;
+ keys={};
+ message.textContent="Collect 5 diamonds and find the exit!";
  update();
+ draw();
 }
 
-document.getElementById("left").onpointerdown=()=>move(-1);
-document.getElementById("right").onpointerdown=()=>move(1);
-document.getElementById("attack").onpointerdown=attack;
-document.getElementById("restart").onclick=reset;
+function update(){
+ gemsEl.textContent=5-gems.length;
+ livesEl.textContent=lives;
+ scoreEl.textContent=score;
+}
 
-document.addEventListener("keydown",e=>{
- if(e.key==="ArrowLeft")move(-1);
- if(e.key==="ArrowRight")move(1);
- if(e.key===" "||e.key==="ArrowUp")attack();
-});
+function wallAt(x,y){
+ const col=Math.floor(x/tile);
+ const row=Math.floor(y/tile);
+ return !map[row] || map[row][col]==="#";
+}
 
-function loop(now){
- if(playing){
-  if(now-lastEnemy>1300){
-   enemyAttack();
-   lastEnemy=now;
+function move(dx,dy){
+ if(!playing)return;
+ const nx=player.x+dx;
+ const ny=player.y+dy;
+ if(!wallAt(nx,ny)){
+  player.x=nx;
+  player.y=ny;
+ }
+ collectGems();
+ checkExit();
+ draw();
+}
+
+function collectGems(){
+ gems=gems.filter(g=>{
+  if(Math.hypot(g.x-player.x,g.y-player.y)<27){
+   score+=10;
+   message.textContent="💎 Diamond collected!";
+   update();
+   return false;
   }
+  return true;
+ });
+ if(gems.length===0){
+  exitOpen=true;
+  message.textContent="🚪 Exit is open! Find the green door!";
+ }
+}
 
-  shots.forEach((s,i)=>{
-   s.y+=7;
-   s.el.style.bottom=s.y+"px";
-   if(s.y>arena.clientHeight-100){
-    s.el.remove();
-    shots.splice(i,1);
-    bossHP=Math.max(0,bossHP-10);
-    score+=10;
-    update();
-    if(bossHP===0)finish(true);
+function checkExit(){
+ if(exitOpen && player.x>425 && player.y>425){
+  playing=false;
+  score+=100;
+  update();
+  message.textContent="🏆 YOU WIN! Treasure collected!";
+ }
+}
+
+function draw(){
+ ctx.clearRect(0,0,500,500);
+
+ for(let r=0;r<10;r++){
+  for(let c=0;c<10;c++){
+   ctx.fillStyle=map[r][c]==="#"?"#34434b":"#397448";
+   ctx.fillRect(c*tile,r*tile,tile,tile);
+   ctx.strokeStyle="#263e2d";
+   ctx.strokeRect(c*tile,r*tile,tile,tile);
+  }
+ }
+
+ // Exit
+ ctx.font="34px Arial";
+ ctx.textAlign="center";
+ ctx.fillText(exitOpen?"🚪":"🔒",450,455);
+
+ // Gems
+ gems.forEach(g=>ctx.fillText("💎",g.x,g.y+12));
+
+ // Monsters
+ monsters.forEach(m=>ctx.fillText("👹",m.x,m.y+12));
+
+ // Hero
+ ctx.font="38px Arial";
+ ctx.fillText("🧙",player.x,player.y+13);
+}
+
+function hitMonster(){
+ lives--;
+ update();
+ if(lives<=0){
+  playing=false;
+  message.textContent="💀 GAME OVER! Press Restart.";
+ }else{
+  player.x=75;
+  player.y=75;
+  message.textContent="👹 Monster caught you! Be careful!";
+ }
+}
+
+function loop(){
+ if(playing){
+  monsters.forEach(m=>{
+   const nx=m.x+m.dx;
+   const ny=m.y+m.dy;
+   if(wallAt(nx,ny)){
+    m.dx=-m.dx;
+    m.dy=-m.dy;
+   }else{
+    m.x=nx;
+    m.y=ny;
+   }
+
+   if(Math.hypot(m.x-player.x,m.y-player.y)<28){
+    hitMonster();
    }
   });
-
-  enemyShots.forEach((s,i)=>{
-   s.y+=4;
-   s.el.style.top=s.y+"px";
-
-   if(s.y>arena.clientHeight-100 &&
-      Math.abs(parseFloat(s.el.style.left)-x)<12){
-    health=Math.max(0,health-20);
-    s.el.remove();
-    enemyShots.splice(i,1);
-    update();
-    if(health===0)finish(false);
-   }else if(s.y>arena.clientHeight){
-    s.el.remove();
-    enemyShots.splice(i,1);
-   }
-  });
+  draw();
  }
  requestAnimationFrame(loop);
 }
-update();
-requestAnimationFrame(loop);
+
+// Keyboard controls
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowUp")move(0,-10);
+ if(e.key==="ArrowDown")move(0,10);
+ if(e.key==="ArrowLeft")move(-10,0);
+ if(e.key==="ArrowRight")move(10,0);
+});
+
+function buttonMove(id,dx,dy){
+ document.getElementById(id).addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  move(dx,dy);
+ });
+}
+
+buttonMove("up",0,-10);
+buttonMove("down",0,10);
+buttonMove("left",-10,0);
+buttonMove("right",10,0);
+
+document.getElementById("restart").onclick=reset;
+
+reset();
+loop();
 </script>
 </body>
 </html>
