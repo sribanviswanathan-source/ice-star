@@ -3,125 +3,151 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Level 6 - Car Racing</title>
+<title>Level 7 - Space Invaders</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#111;color:white;text-align:center;font-family:Arial}
-h1{color:#ffdf40}
+body{margin:0;background:#080b20;color:white;text-align:center;font-family:Arial}
+h1{color:#61e8ff;margin:12px}
 #stats{display:flex;justify-content:space-around;padding:10px}
-#road{width:min(94vw,420px);height:65vh;min-height:400px;max-height:600px;
-margin:auto;position:relative;overflow:hidden;background:#444;border:5px solid white}
-.line{position:absolute;left:32%;height:100%;width:5px;background:repeating-linear-gradient(to bottom,white 0 35px,transparent 35px 70px);animation:road 0.5s linear infinite}
-.line.two{left:65%}
-@keyframes road{to{background-position:0 70px}}
-#car{position:absolute;bottom:20px;left:42%;font-size:42px;z-index:3}
-.enemy,.coin{position:absolute;font-size:38px}
-#controls{padding:15px;display:flex;justify-content:center;gap:20px}
-button{font-size:22px;padding:12px 25px;border:0;border-radius:12px;background:#ffdf40;font-weight:bold}
-#msg{color:#ffdf40;min-height:25px}
+#game{width:min(94vw,500px);height:65vh;min-height:400px;max-height:600px;
+margin:auto;background:radial-gradient(#18265a,#050716);border:3px solid #61e8ff;
+position:relative;overflow:hidden}
+#ship{position:absolute;bottom:15px;left:45%;font-size:38px}
+.alien{position:absolute;font-size:30px}
+.bullet{position:absolute;font-size:20px}
+#controls{display:flex;justify-content:center;gap:15px;padding:14px}
+button{padding:13px 22px;font-size:20px;border:0;border-radius:10px;background:#61e8ff;font-weight:bold}
+#message{color:#ffe66d;min-height:25px}
 </style>
 </head>
 <body>
-<h1>🏎️ CAR RACING</h1>
+<h1>👾 SPACE INVADERS 🚀</h1>
 <div id="stats">
  <span>⭐ Score: <b id="score">0</b></span>
- <span>🪙 Coins: <b id="coins">0</b></span>
+ <span>❤️ Lives: <b id="lives">3</b></span>
  <span>🏆 Best: <b id="best">0</b></span>
 </div>
-
-<div id="road">
- <div class="line"></div><div class="line two"></div>
- <div id="car">🏎️</div>
+<div id="game">
+ <div id="ship">🚀</div>
 </div>
-
-<div id="msg">Avoid other cars and collect coins!</div>
+<div id="message">Shoot the aliens and save the galaxy!</div>
 <div id="controls">
  <button id="left">⬅️</button>
+ <button id="fire">🔥 FIRE</button>
  <button id="right">➡️</button>
 </div>
-<button id="restart">🔄 Restart</button>
+<button id="restart">🔄 RESTART</button>
 
 <script>
-const road=document.getElementById("road");
-const car=document.getElementById("car");
+const game=document.getElementById("game");
+const ship=document.getElementById("ship");
 const scoreEl=document.getElementById("score");
-const coinsEl=document.getElementById("coins");
+const livesEl=document.getElementById("lives");
 const bestEl=document.getElementById("best");
-const msg=document.getElementById("msg");
+const message=document.getElementById("message");
 
-let lane=1,score=0,coins=0,playing=true,items=[],speed=4;
-let best=Number(localStorage.getItem("racingBest")||0);
+let x=50,score=0,lives=3,playing=true;
+let aliens=[],bullets=[];
+let best=Number(localStorage.getItem("spaceBest")||0);
 bestEl.textContent=best;
+
+function update(){
+ scoreEl.textContent=score;
+ livesEl.textContent=lives;
+}
 
 function move(dir){
  if(!playing)return;
- lane=Math.max(0,Math.min(2,lane+dir));
- car.style.left=[ "12%","42%","72%" ][lane];
+ x=Math.max(5,Math.min(95,x+dir*6));
+ ship.style.left=(x-5)+"%";
 }
-document.getElementById("left").onclick=()=>move(-1);
-document.getElementById("right").onclick=()=>move(1);
-document.addEventListener("keydown",e=>{
- if(e.key==="ArrowLeft")move(-1);
- if(e.key==="ArrowRight")move(1);
-});
 
-function spawn(){
+function fire(){
  if(!playing)return;
- let isCoin=Math.random()<0.35;
- let el=document.createElement("div");
- el.className=isCoin?"coin":"enemy";
- el.textContent=isCoin?"🪙":["🚙","🚕","🚗"][Math.floor(Math.random()*3)];
- let l=Math.floor(Math.random()*3);
- el.style.left=["12%","42%","72%"][l];
- el.style.top="-50px";
- road.appendChild(el);
- items.push({el,l,y:-50,coin:isCoin});
+ const b=document.createElement("div");
+ b.className="bullet";
+ b.textContent="💥";
+ b.style.left=x+"%";
+ b.style.bottom="65px";
+ game.appendChild(b);
+ bullets.push({el:b,y:65});
+}
+
+function spawnAlien(){
+ if(!playing)return;
+ const a=document.createElement("div");
+ a.className="alien";
+ a.textContent=["👾","👽","🛸"][Math.floor(Math.random()*3)];
+ let ax=5+Math.random()*85;
+ a.style.left=ax+"%";
+ a.style.top="-35px";
+ game.appendChild(a);
+ aliens.push({el:a,x:ax,y:-35});
 }
 
 function end(){
  playing=false;
  if(score>best){
   best=score;
-  localStorage.setItem("racingBest",best);
+  localStorage.setItem("spaceBest",best);
   bestEl.textContent=best;
  }
- msg.textContent="💥 GAME OVER! Score: "+score+" | Press Restart";
+ message.textContent="💥 GAME OVER! Score: "+score+" | Best: "+best;
 }
 
 function reset(){
- items.forEach(i=>i.el.remove());
- items=[];lane=1;score=0;coins=0;speed=4;playing=true;
- car.style.left="42%";
- scoreEl.textContent=0;coinsEl.textContent=0;
- msg.textContent="Race started! Good luck!";
+ aliens.forEach(a=>a.el.remove());
+ bullets.forEach(b=>b.el.remove());
+ aliens=[];bullets=[];
+ x=50;score=0;lives=3;playing=true;
+ ship.style.left="45%";
+ message.textContent="Save the galaxy!";
+ update();
 }
 
 document.getElementById("restart").onclick=reset;
+document.getElementById("left").onpointerdown=()=>move(-1);
+document.getElementById("right").onpointerdown=()=>move(1);
+document.getElementById("fire").onpointerdown=fire;
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")move(-1);
+ if(e.key==="ArrowRight"||e.key==="d")move(1);
+ if(e.key===" "||e.key==="ArrowUp")fire();
+});
 
 let lastSpawn=0;
 function loop(now){
  if(playing){
-  if(now-lastSpawn>850){
-   spawn();lastSpawn=now;
-  }
-  items.forEach((item,i)=>{
-   item.y+=speed;
-   item.el.style.top=item.y+"px";
-   if(item.y>road.clientHeight-90 && item.y<road.clientHeight-20 && item.l===lane){
-    if(item.coin){
-     coins++;score+=10;coinsEl.textContent=coins;
-     item.el.remove();items.splice(i,1);
-    }else{
-     end();
-    }
-   }else if(item.y>road.clientHeight){
-    item.el.remove();items.splice(i,1);
-    if(!item.coin){
-     score+=5;
-     scoreEl.textContent=score;
-     speed=Math.min(9,speed+0.03);
-    }
+  if(now-lastSpawn>900){spawnAlien();lastSpawn=now;}
+
+  aliens.forEach((a,i)=>{
+   a.y+=2;
+   a.el.style.top=a.y+"px";
+   if(a.y>game.clientHeight-65){
+    a.el.remove();aliens.splice(i,1);
+    lives--;
+    update();
+    if(lives<=0)end();
    }
+  });
+
+  bullets.forEach((b,bi)=>{
+   b.y+=7;
+   b.el.style.bottom=b.y+"px";
+   if(b.y>game.clientHeight){
+    b.el.remove();bullets.splice(bi,1);
+   }
+  });
+
+  bullets.forEach((b,bi)=>{
+   aliens.forEach((a,ai)=>{
+    if(Math.abs(a.x-x)<8 && Math.abs(a.y-(game.clientHeight-b.y))<40){
+     a.el.remove();b.el.remove();
+     aliens.splice(ai,1);bullets.splice(bi,1);
+     score+=10;update();
+    }
+   });
   });
  }
  requestAnimationFrame(loop);
