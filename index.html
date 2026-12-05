@@ -1,130 +1,188 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Running Adventure Game</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Click Game</title>
+
 <style>
-    body {
-        text-align: center;
-        background: #87CEEB;
-        font-family: Arial;
-        margin: 0;
-    }
-    h1 {
-        color: darkblue;
-    }
-    #game {
-        width: 95%;
-        max-width: 600px;
-        height: 300px;
-        background: lightgreen;
-        margin: auto;
-        position: relative;
-        overflow: hidden;
-        border: 4px solid black;
-    }
-    #player {
-        position: absolute;
-        bottom: 20px;
-        left: 50px;
-        font-size: 45px;
-    }
-    #obstacle {
-        position: absolute;
-        bottom: 20px;
-        right: -40px;
-        font-size: 40px;
-    }
-    #score {
-        font-size: 25px;
-        font-weight: bold;
-    }
-    button {
-        padding: 15px 30px;
-        background: orange;
-        border: none;
-        border-radius: 10px;
-        font-size: 20px;
-        margin: 10px;
-    }
+body {
+    background: linear-gradient(135deg, #141e30, #243b55);
+    color: white;
+    font-family: Arial;
+    text-align: center;
+    padding: 30px 10px;
+}
+
+h1 {
+    color: yellow;
+    font-size: 35px;
+}
+
+.box {
+    background: #ffffff18;
+    padding: 25px;
+    border-radius: 20px;
+    max-width: 400px;
+    margin: auto;
+}
+
+.score {
+    font-size: 25px;
+    margin: 15px;
+}
+
+button {
+    padding: 18px 30px;
+    font-size: 22px;
+    border: none;
+    border-radius: 15px;
+    cursor: pointer;
+    margin: 10px;
+}
+
+#clickBtn {
+    background: orange;
+    color: black;
+}
+
+#startBtn {
+    background: lime;
+    color: black;
+}
+
+#message {
+    font-size: 23px;
+    color: yellow;
+    margin: 20px;
+}
 </style>
 </head>
+
 <body>
-<h1>🏃 Running Adventure</h1>
-<p id="score">Score: 0</p>
-<div id="game">
-    <div id="player">🏃</div>
-    <div id="obstacle">🌵</div>
+
+<div class="box">
+
+<h1>🎮 SUPER CLICK GAME</h1>
+
+<p>Click as fast as you can!</p>
+
+<div class="score">🏆 Score: <span id="score">0</span></div>
+
+<div class="score">⭐ High Score: <span id="high">0</span></div>
+
+<div class="score">⏱️ Time: <span id="time">30</span>s</div>
+
+<button id="startBtn" onclick="startGame()">START GAME</button>
+
+<br>
+
+<button id="clickBtn" onclick="clickGame()" disabled>
+CLICK ME!
+</button>
+
+<div id="message">Ready to Play? 🚀</div>
+
 </div>
 
-JUMP ⬆️
-RESTART 🔄
-
-<h2 id="message">Press JUMP to play!</h2>
 <script>
-let player = document.getElementById("player");
-let obstacle = document.getElementById("obstacle");
-let scoreText = document.getElementById("score");
-let message = document.getElementById("message");
+
 let score = 0;
-let jumping = false;
+let time = 30;
 let playing = false;
-let gameOver = false;
-let obstacleX = 600;
-let playerY = 20;
-let speed = 5;
 let timer;
-function jump() {
-    if (gameOver) return;
-    if (!playing) {
-        playing = true;
-        message.innerText = "Keep Running!";
-        timer = setInterval(updateGame, 30);
-    }
-    if (jumping) return;
-    jumping = true;
-    playerY = 120;
-    player.style.bottom = playerY + "px";
-    setTimeout(() => {
-        playerY = 20;
-        player.style.bottom = "20px";
-        jumping = false;
-    }, 500);
+
+let high = Number(localStorage.getItem("highScore")) || 0;
+
+document.getElementById("high").innerText = high;
+
+function sound() {
+    try {
+        let audio = new AudioContext();
+        let oscillator = audio.createOscillator();
+        let gain = audio.createGain();
+
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+
+        oscillator.frequency.value = 600;
+        gain.gain.value = 0.1;
+
+        oscillator.start();
+        oscillator.stop(audio.currentTime + 0.1);
+    } catch(e) {}
 }
-function updateGame() {
-    obstacleX -= speed;
-    if (obstacleX < -40) {
-        obstacleX = 600;
-        score++;
-        speed += 0.2;
-        scoreText.innerText = "Score: " + score;
-    }
-    obstacle.style.left = obstacleX + "px";
-    if (obstacleX < 100 && obstacleX > 30 && !jumping) {
-        endGame();
-    }
-}
-function endGame() {
+
+function startGame() {
+
     clearInterval(timer);
-    gameOver = true;
-    playing = false;
-    message.innerText = "GAME OVER! Score: " + score;
-}
-function restart() {
-    clearInterval(timer);
+
     score = 0;
-    speed = 5;
-    obstacleX = 600;
-    playerY = 20;
-    jumping = false;
-    playing = false;
-    gameOver = false;
-    player.style.bottom = "20px";
-    obstacle.style.left = "auto";
-    obstacle.style.right = "-40px";
-    scoreText.innerText = "Score: 0";
-    message.innerText = "Press JUMP to play!";
+    time = 30;
+    playing = true;
+
+    document.getElementById("score").innerText = score;
+    document.getElementById("time").innerText = time;
+
+    document.getElementById("message").innerText = "🔥 GAME STARTED!";
+
+    document.getElementById("clickBtn").disabled = false;
+    document.getElementById("startBtn").disabled = true;
+
+    timer = setInterval(function() {
+
+        time--;
+
+        document.getElementById("time").innerText = time;
+
+        if(time <= 0) {
+            endGame();
+        }
+
+    }, 1000);
 }
+
+function clickGame() {
+
+    if(!playing) return;
+
+    let points = 1;
+
+    if(Math.random() < 0.15) {
+        points = 5;
+        document.getElementById("message").innerText = "⭐ BONUS! +5 POINTS!";
+    } else {
+        document.getElementById("message").innerText = "🔥 GOOD JOB!";
+    }
+
+    score += points;
+
+    document.getElementById("score").innerText = score;
+
+    sound();
+
+    if(score > high) {
+        high = score;
+        localStorage.setItem("highScore", high);
+        document.getElementById("high").innerText = high;
+    }
+}
+
+function endGame() {
+
+    playing = false;
+
+    clearInterval(timer);
+
+    document.getElementById("clickBtn").disabled = true;
+    document.getElementById("startBtn").disabled = false;
+
+    document.getElementById("message").innerText =
+        "🎉 GAME OVER! Your Score: " + score;
+
+}
+
 </script>
+
 </body>
 </html>
