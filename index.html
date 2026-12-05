@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My First Game</title>
+    <style>
+        body {
+            text-align: center;
+            background: #111827;
+            color: white;
+            font-family: Arial;
+            padding-top: 50px;
+        }
+
+        h1 {
+            color: yellow;
+        }
+
+        #score {
+            font-size: 25px;
+        }
+
+        button {
+            background: orange;
+            color: black;
+            padding: 15px 30px;
+            font-size: 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🎮 My First Game</h1>
+
+    <p>Click the button and earn points!</p>
+
+    <h2 id="score">Score: 0</h2>
+
+    <button onclick="addScore()">CLICK ME!</button>
+
+    <script>
+        let score = 0;
+
+        function addScore() {
+            score++;
+            document.getElementById("score").innerText =
+                "Score: " + score;
+        }
+    </script>
+
+</body>
+</html>
