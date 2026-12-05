@@ -2,188 +2,131 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zombie Survival Level 5</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Level 6 - Car Racing</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101820;color:white;font-family:Arial;text-align:center}
-h1{color:#72ff72;margin:12px}
-#stats{display:flex;justify-content:space-around;flex-wrap:wrap;gap:8px;padding:10px}
-#game{position:relative;width:min(94vw,600px);height:65vh;min-height:400px;max-height:600px;margin:auto;background:linear-gradient(#263b30,#17251d);border:4px solid #72ff72;overflow:hidden;border-radius:12px}
-#player{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);font-size:42px;z-index:3}
-.zombie{position:absolute;font-size:36px;z-index:2}
-.coin{position:absolute;font-size:26px}
-.bullet{position:absolute;font-size:22px;z-index:4}
-#controls{margin:12px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
-button{font-size:18px;padding:12px 20px;border:0;border-radius:10px;background:#72ff72;color:#102010;font-weight:bold;touch-action:manipulation}
-#message{font-size:20px;color:#ffe66d;min-height:28px}
+body{margin:0;background:#111;color:white;text-align:center;font-family:Arial}
+h1{color:#ffdf40}
+#stats{display:flex;justify-content:space-around;padding:10px}
+#road{width:min(94vw,420px);height:65vh;min-height:400px;max-height:600px;
+margin:auto;position:relative;overflow:hidden;background:#444;border:5px solid white}
+.line{position:absolute;left:32%;height:100%;width:5px;background:repeating-linear-gradient(to bottom,white 0 35px,transparent 35px 70px);animation:road 0.5s linear infinite}
+.line.two{left:65%}
+@keyframes road{to{background-position:0 70px}}
+#car{position:absolute;bottom:20px;left:42%;font-size:42px;z-index:3}
+.enemy,.coin{position:absolute;font-size:38px}
+#controls{padding:15px;display:flex;justify-content:center;gap:20px}
+button{font-size:22px;padding:12px 25px;border:0;border-radius:12px;background:#ffdf40;font-weight:bold}
+#msg{color:#ffdf40;min-height:25px}
 </style>
 </head>
 <body>
-<h1>🧟 ZOMBIE SURVIVAL</h1>
+<h1>🏎️ CAR RACING</h1>
 <div id="stats">
- <span>❤️ Health: <b id="health">100</b></span>
- <span>🪙 Coins: <b id="coins">0</b></span>
  <span>⭐ Score: <b id="score">0</b></span>
- <span>⏱️ Time: <b id="time">60</b></span>
+ <span>🪙 Coins: <b id="coins">0</b></span>
+ <span>🏆 Best: <b id="best">0</b></span>
 </div>
 
-<div id="game">
- <div id="player">🧍🔫</div>
+<div id="road">
+ <div class="line"></div><div class="line two"></div>
+ <div id="car">🏎️</div>
 </div>
 
-<div id="message">Survive for 60 seconds!</div>
+<div id="msg">Avoid other cars and collect coins!</div>
 <div id="controls">
- <button id="left">⬅️ LEFT</button>
- <button id="shoot">🔫 SHOOT</button>
- <button id="right">RIGHT ➡️</button>
+ <button id="left">⬅️</button>
+ <button id="right">➡️</button>
 </div>
-<button id="restart">🔄 RESTART</button>
+<button id="restart">🔄 Restart</button>
 
 <script>
-const game=document.getElementById("game");
-const player=document.getElementById("player");
-const healthText=document.getElementById("health");
-const coinsText=document.getElementById("coins");
-const scoreText=document.getElementById("score");
-const timeText=document.getElementById("time");
-const message=document.getElementById("message");
+const road=document.getElementById("road");
+const car=document.getElementById("car");
+const scoreEl=document.getElementById("score");
+const coinsEl=document.getElementById("coins");
+const bestEl=document.getElementById("best");
+const msg=document.getElementById("msg");
 
-let health,coins,score,time,x,zombies,bullets,playing,spawnTimer,clock;
-let best=Number(localStorage.getItem("zombieBest")||0);
-
-function start(){
- clearInterval(spawnTimer);
- clearInterval(clock);
- document.querySelectorAll(".zombie,.coin,.bullet").forEach(e=>e.remove());
- health=100;coins=0;score=0;time=60;x=50;
- zombies=[];bullets=[];playing=true;
- player.style.left=x+"%";
- update();
- message.textContent="Zombies are coming! Shoot them!";
- spawnTimer=setInterval(spawnZombie,850);
- clock=setInterval(()=>{
-  if(!playing)return;
-  time--;
-  if(time<=0){time=0;end(true)}
-  update();
- },1000);
-}
-
-function update(){
- healthText.textContent=health;
- coinsText.textContent=coins;
- scoreText.textContent=score;
- timeText.textContent=time;
-}
+let lane=1,score=0,coins=0,playing=true,items=[],speed=4;
+let best=Number(localStorage.getItem("racingBest")||0);
+bestEl.textContent=best;
 
 function move(dir){
  if(!playing)return;
- x=Math.max(7,Math.min(93,x+dir*5));
- player.style.left=x+"%";
+ lane=Math.max(0,Math.min(2,lane+dir));
+ car.style.left=[ "12%","42%","72%" ][lane];
 }
+document.getElementById("left").onclick=()=>move(-1);
+document.getElementById("right").onclick=()=>move(1);
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")move(-1);
+ if(e.key==="ArrowRight")move(1);
+});
 
-function shoot(){
+function spawn(){
  if(!playing)return;
- const b=document.createElement("div");
- b.className="bullet";
- b.textContent="💥";
- b.style.left=x+"%";
- b.style.bottom="65px";
- game.appendChild(b);
- bullets.push({el:b,y:65});
+ let isCoin=Math.random()<0.35;
+ let el=document.createElement("div");
+ el.className=isCoin?"coin":"enemy";
+ el.textContent=isCoin?"🪙":["🚙","🚕","🚗"][Math.floor(Math.random()*3)];
+ let l=Math.floor(Math.random()*3);
+ el.style.left=["12%","42%","72%"][l];
+ el.style.top="-50px";
+ road.appendChild(el);
+ items.push({el,l,y:-50,coin:isCoin});
 }
 
-function spawnZombie(){
- if(!playing)return;
- const z=document.createElement("div");
- z.className="zombie";
- z.textContent=Math.random()<0.12?"👹":"🧟";
- let zx=8+Math.random()*84;
- z.style.left=zx+"%";
- z.style.top="-40px";
- game.appendChild(z);
- zombies.push({el:z,x:zx,y:-40,boss:z.textContent==="👹",hp:z.textContent==="👹"?3:1});
- if(Math.random()<0.5){
-  const c=document.createElement("div");
-  c.className="coin";c.textContent="🪙";
-  c.style.left=(10+Math.random()*80)+"%";
-  c.style.top="-30px";
-  game.appendChild(c);
- }
-}
-
-function end(win){
+function end(){
  playing=false;
- clearInterval(spawnTimer);
- clearInterval(clock);
  if(score>best){
   best=score;
-  localStorage.setItem("zombieBest",best);
+  localStorage.setItem("racingBest",best);
+  bestEl.textContent=best;
  }
- message.textContent=win?"🏆 YOU SURVIVED! Best Score: "+best:"💀 GAME OVER! Best Score: "+best;
+ msg.textContent="💥 GAME OVER! Score: "+score+" | Press Restart";
 }
 
-function loop(){
+function reset(){
+ items.forEach(i=>i.el.remove());
+ items=[];lane=1;score=0;coins=0;speed=4;playing=true;
+ car.style.left="42%";
+ scoreEl.textContent=0;coinsEl.textContent=0;
+ msg.textContent="Race started! Good luck!";
+}
+
+document.getElementById("restart").onclick=reset;
+
+let lastSpawn=0;
+function loop(now){
  if(playing){
-  zombies.forEach((z,i)=>{
-   z.y+=z.boss?1.6:2.4;
-   z.el.style.top=z.y+"px";
-   if(z.y>game.clientHeight-75){
-    health-=z.boss?25:15;
-    z.el.remove();
-    zombies.splice(i,1);
-    if(health<=0){health=0;end(false)}
-    update();
-   }
-  });
-
-  bullets.forEach((b,i)=>{
-   b.y+=8;
-   b.el.style.bottom=b.y+"px";
-   if(b.y>game.clientHeight){
-    b.el.remove();bullets.splice(i,1);
-   }
-  });
-
-  bullets.forEach((b,bi)=>{
-   zombies.forEach((z,zi)=>{
-    if(Math.abs(z.x-x)<9 && Math.abs(z.y-(game.clientHeight-b.y))<45){
-     z.hp--;
-     b.el.remove();
-     bullets.splice(bi,1);
-     if(z.hp<=0){
-      z.el.remove();zombies.splice(zi,1);
-      score+=z.boss?50:10;
-      update();
-     }
+  if(now-lastSpawn>850){
+   spawn();lastSpawn=now;
+  }
+  items.forEach((item,i)=>{
+   item.y+=speed;
+   item.el.style.top=item.y+"px";
+   if(item.y>road.clientHeight-90 && item.y<road.clientHeight-20 && item.l===lane){
+    if(item.coin){
+     coins++;score+=10;coinsEl.textContent=coins;
+     item.el.remove();items.splice(i,1);
+    }else{
+     end();
     }
-   });
-  });
-
-  document.querySelectorAll(".coin").forEach(c=>{
-   let cy=parseFloat(c.style.top||"-30");
-   cy+=3;c.style.top=cy+"px";
-   if(cy>game.clientHeight-90 && Math.abs(parseFloat(c.style.left)-x)<10){
-    coins++;score+=5;c.remove();update();
-   }else if(cy>game.clientHeight)c.remove();
+   }else if(item.y>road.clientHeight){
+    item.el.remove();items.splice(i,1);
+    if(!item.coin){
+     score+=5;
+     scoreEl.textContent=score;
+     speed=Math.min(9,speed+0.03);
+    }
+   }
   });
  }
  requestAnimationFrame(loop);
 }
-
-document.getElementById("left").addEventListener("pointerdown",()=>move(-1));
-document.getElementById("right").addEventListener("pointerdown",()=>move(1));
-document.getElementById("shoot").addEventListener("pointerdown",shoot);
-document.addEventListener("keydown",e=>{
- if(e.key==="ArrowLeft"||e.key==="a")move(-1);
- if(e.key==="ArrowRight"||e.key==="d")move(1);
- if(e.key===" "||e.key==="ArrowUp")shoot();
-});
-document.getElementById("restart").addEventListener("click",start);
-
-start();
-loop();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
