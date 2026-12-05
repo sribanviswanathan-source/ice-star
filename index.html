@@ -3,204 +3,233 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Level 12 - Ninja Fight</title>
+<title>Level 13 - Mario Adventure</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#111;color:white;
- text-align:center;font-family:Arial
-}
-h1{color:#ff4545}
+body{margin:0;background:#75d9ff;color:#102040;text-align:center;font-family:Arial}
+h1{color:#e52b2b}
 #stats{display:flex;justify-content:space-around;padding:10px}
-canvas{
- width:min(94vw,500px);height:auto;
- border:4px solid #ff4545;
- background:linear-gradient(#252747,#17251d);
- display:block;margin:auto;touch-action:none
-}
-#message{color:#ffe66d;min-height:30px;padding:10px}
-.controls{
- display:flex;justify-content:center;
- gap:10px;margin:10px;flex-wrap:wrap
-}
-button{
- font-size:20px;padding:13px 20px;
- border:0;border-radius:10px;
- background:#ff4545;color:white;
- font-weight:bold;touch-action:manipulation
-}
+canvas{width:min(96vw,600px);height:auto;display:block;margin:auto;border:4px solid white;touch-action:none}
+.controls{display:flex;justify-content:center;gap:12px;margin:12px;flex-wrap:wrap}
+button{font-size:22px;padding:13px 22px;border:0;border-radius:12px;background:#ffdf45;font-weight:bold;touch-action:manipulation}
+#message{min-height:25px;color:#173c20;font-weight:bold}
 </style>
 </head>
 <body>
-
-<h1>🥷 NINJA FIGHT</h1>
-
+<h1>🍄 SUPER MARIO ADVENTURE</h1>
 <div id="stats">
- <span>❤️ Lives: <b id="lives">3</b></span>
- <span>⭐ Score: <b id="score">0</b></span>
- <span>👹 Enemies: <b id="enemies">10</b></span>
+<span>⭐ Score: <b id="score">0</b></span>
+<span>🍄 Mushrooms: <b id="mushrooms">0</b></span>
+<span>❤️ Lives: <b id="lives">3</b></span>
 </div>
 
-<canvas id="game" width="500" height="450"></canvas>
-
-<div id="message">Defeat 10 monsters to win!</div>
+<canvas id="game" width="600" height="400"></canvas>
+<div id="message">Collect mushrooms and reach the flag!</div>
 
 <div class="controls">
- <button id="left">⬅️</button>
- <button id="jump">⬆️ JUMP</button>
- <button id="right">➡️</button>
+<button id="left">⬅️</button>
+<button id="jump">⬆️ JUMP</button>
+<button id="right">➡️</button>
 </div>
-
-<div class="controls">
- <button id="attack">⚔️ ATTACK</button>
- <button id="restart">🔄 RESTART</button>
-</div>
+<button id="restart">🔄 RESTART</button>
 
 <script>
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
-
-const livesEl=document.getElementById("lives");
 const scoreEl=document.getElementById("score");
-const enemiesEl=document.getElementById("enemies");
+const mushEl=document.getElementById("mushrooms");
+const livesEl=document.getElementById("lives");
 const message=document.getElementById("message");
 
-let ninja,monster,lives,score,defeated;
-let playing,attackUntil,jumpUntil,lastHit;
+let mario,items,enemies,score,mushrooms,lives,playing,camera;
+const ground=340;
+const worldWidth=1800;
 
 function reset(){
- ninja={x:100,y:350};
- monster={x:400,y:350};
- lives=3;
- score=0;
- defeated=0;
- playing=true;
- attackUntil=0;
- jumpUntil=0;
- lastHit=0;
- message.textContent="Defeat 10 monsters to win!";
- update();
- draw();
+ mario={x:50,y:270,vx:0,vy:0,w:32,h:42,onGround:false};
+ items=[300,550,800,1100,1400].map(x=>({x,y:285,got:false}));
+ enemies=[450,750,1000,1300,1550].map(x=>({x,y:308,dir:1,alive:true}));
+ score=0;mushrooms=0;lives=3;playing=true;camera=0;
+ message.textContent="Collect mushrooms and reach the flag!";
+ update();draw();
 }
 
 function update(){
- livesEl.textContent=lives;
  scoreEl.textContent=score;
- enemiesEl.textContent=10-defeated;
+ mushEl.textContent=mushrooms;
+ livesEl.textContent=lives;
 }
 
-function move(dx){
+function move(dir){
  if(!playing)return;
- ninja.x=Math.max(35,Math.min(465,ninja.x+dx));
- draw();
+ mario.vx=dir*4;
 }
-
+function stop(){mario.vx=0}
 function jump(){
- if(!playing)return;
- jumpUntil=Date.now()+650;
- draw();
-}
-
-function attack(){
- if(!playing)return;
-
- attackUntil=Date.now()+300;
-
- if(Math.abs(ninja.x-monster.x)<110){
-  defeated++;
-  score+=10;
-  monster.x=40+Math.random()*420;
-  message.textContent="⚔️ Monster defeated!";
-  update();
-
-  if(defeated>=10){
-   playing=false;
-   score+=100;
-   update();
-   message.textContent="🏆 YOU WIN! Ninja Champion!";
-  }
- }
- draw();
-}
-
-function enemyAttack(){
- if(!playing)return;
-
- const now=Date.now();
- if(Math.abs(ninja.x-monster.x)<45 && now-lastHit>1100){
-  lastHit=now;
-  lives--;
-  update();
-  message.textContent="💥 Monster attacked you!";
-
-  if(lives<=0){
-   playing=false;
-   message.textContent="💀 GAME OVER! Press Restart.";
-  }
+ if(playing && mario.onGround){
+  mario.vy=-12;
+  mario.onGround=false;
  }
 }
 
 function draw(){
- ctx.clearRect(0,0,500,450);
+ ctx.clearRect(0,0,600,400);
+ ctx.save();
+ ctx.translate(-camera,0);
+
+ // Sky and clouds
+ ctx.fillStyle="#75d9ff";
+ ctx.fillRect(camera,0,600,400);
+ ctx.font="35px Arial";
+ [100,400,700,1000,1350,1650].forEach(x=>ctx.fillText("☁️",x,80));
 
  // Ground
- ctx.fillStyle="#355b35";
- ctx.fillRect(0,390,500,60);
+ ctx.fillStyle="#36a832";
+ ctx.fillRect(0,ground,worldWidth,60);
+ ctx.fillStyle="#9b5428";
+ ctx.fillRect(0,ground+15,worldWidth,45);
 
- // Background decorations
- ctx.font="35px Arial";
- ctx.fillText("🌲",30,350);
- ctx.fillText("🌳",420,350);
+ // Platforms
+ ctx.fillStyle="#bd762c";
+ [220,620,950,1200].forEach(x=>ctx.fillRect(x,220,90,18));
 
- // Ninja
- ctx.font="48px Arial";
- let jumping=Date.now()<jumpUntil;
- let ny=jumping?270:350;
- ctx.fillText("🥷",ninja.x-24,ny);
+ // Mushrooms
+ items.forEach(it=>{
+  if(!it.got){
+   ctx.font="30px Arial";
+   ctx.fillText("🍄",it.x,it.y);
+  }
+ });
 
- // Attack effect
- if(Date.now()<attackUntil){
-  ctx.font="40px Arial";
-  ctx.fillText("⚔️",ninja.x+20,ny-15);
- }
+ // Enemies
+ enemies.forEach(e=>{
+  if(e.alive){
+   ctx.font="32px Arial";
+   ctx.fillText("👾",e.x,e.y+25);
+  }
+ });
 
- // Monster
- ctx.font="48px Arial";
- ctx.fillText("👹",monster.x-24,350);
+ // Finish flag
+ ctx.font="55px Arial";
+ ctx.fillText("🏁",1740,ground);
 
- // Health message
- ctx.font="17px Arial";
- ctx.fillStyle="white";
- ctx.fillText("NINJA",ninja.x-22,410);
+ // Mario
+ ctx.font="38px Arial";
+ ctx.fillText("🍄",mario.x,mario.y+35);
+ ctx.restore();
+}
+
+function finish(win){
+ playing=false;
+ mario.vx=0;
+ message.textContent=win?
+  "🏆 YOU WIN! Mario Adventure completed!":
+  "💀 GAME OVER! Press Restart.";
 }
 
 function loop(){
  if(playing){
-  // Monster follows the ninja
-  if(monster.x<ninja.x)monster.x+=0.65;
-  if(monster.x>ninja.x)monster.x-=0.65;
+  mario.x+=mario.vx;
+  mario.vy+=0.55;
+  mario.y+=mario.vy;
 
-  enemyAttack();
-  draw();
+  mario.x=Math.max(0,Math.min(worldWidth-32,mario.x));
+
+  if(mario.y+mario.h>=ground){
+   mario.y=ground-mario.h;
+   mario.vy=0;
+   mario.onGround=true;
+  }
+
+  // Platform landing
+  [220,620,950,1200].forEach(x=>{
+   if(mario.vy>=0 &&
+      mario.x+25>x && mario.x<x+90 &&
+      mario.y+mario.h>=202 && mario.y+mario.h<=225){
+    mario.y=202-mario.h;
+    mario.vy=0;
+    mario.onGround=true;
+   }
+  });
+
+  // Collect mushrooms
+  items.forEach(it=>{
+   if(!it.got && Math.abs(mario.x-it.x)<35 &&
+      Math.abs(mario.y-it.y)<45){
+    it.got=true;
+    mushrooms++;
+    score+=10;
+    update();
+   }
+  });
+
+  // Enemy collision
+  enemies.forEach(e=>{
+   if(e.alive && Math.abs(mario.x-e.x)<30 &&
+      Math.abs(mario.y-e.y)<35){
+    if(mario.vy>1 && mario.y<e.y-10){
+     e.alive=false;
+     mario.vy=-8;
+     score+=20;
+    }else{
+     e.alive=false;
+     lives--;
+     mario.x=Math.max(0,mario.x-80);
+     mario.y=ground-mario.h;
+     mario.vy=0;
+     update();
+     if(lives<=0)finish(false);
+    }
+   }
+  });
+
+  enemies.forEach(e=>{
+   if(e.alive){
+    e.x+=e.dir*1.2;
+    if(e.x<e.min || e.x>e.max)e.dir*=-1;
+   }
+  });
+
+  camera=Math.max(0,Math.min(worldWidth-600,mario.x-200));
+
+  if(mario.x>1710)finish(true);
+  update();
  }
+ draw();
  requestAnimationFrame(loop);
 }
 
-document.getElementById("left").onpointerdown=()=>move(-25);
-document.getElementById("right").onpointerdown=()=>move(25);
+// Set enemy patrol boundaries
+enemies=[];
+function setupEnemies(){
+ enemies=[450,750,1000,1300,1550].map(x=>({
+  x,y:308,dir:1,alive:true,min:x-65,max:x+65
+ }));
+}
+
+document.getElementById("left").onpointerdown=()=>move(-1);
+document.getElementById("right").onpointerdown=()=>move(1);
+["left","right"].forEach(id=>{
+ document.getElementById(id).onpointerup=stop;
+ document.getElementById(id).onpointerleave=stop;
+ document.getElementById(id).onpointercancel=stop;
+});
 document.getElementById("jump").onpointerdown=jump;
-document.getElementById("attack").onpointerdown=attack;
-document.getElementById("restart").onclick=reset;
+document.getElementById("restart").onclick=()=>{
+ reset();setupEnemies();
+};
 
 document.addEventListener("keydown",e=>{
- if(e.key==="ArrowLeft")move(-20);
- if(e.key==="ArrowRight")move(20);
- if(e.key==="ArrowUp")jump();
- if(e.key===" "||e.key==="Enter")attack();
+ if(e.key==="ArrowLeft")move(-1);
+ if(e.key==="ArrowRight")move(1);
+ if(e.key===" "||e.key==="ArrowUp")jump();
+});
+document.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight")stop();
 });
 
 reset();
-loop();
+setupEnemies();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
