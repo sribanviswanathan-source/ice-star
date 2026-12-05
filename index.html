@@ -2,234 +2,204 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Level 13 - Mario Adventure</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level 14 - Monster Battle</title>
 <style>
-body{margin:0;background:#75d9ff;color:#102040;text-align:center;font-family:Arial}
-h1{color:#e52b2b}
-#stats{display:flex;justify-content:space-around;padding:10px}
-canvas{width:min(96vw,600px);height:auto;display:block;margin:auto;border:4px solid white;touch-action:none}
-.controls{display:flex;justify-content:center;gap:12px;margin:12px;flex-wrap:wrap}
-button{font-size:22px;padding:13px 22px;border:0;border-radius:12px;background:#ffdf45;font-weight:bold;touch-action:manipulation}
-#message{min-height:25px;color:#173c20;font-weight:bold}
+*{box-sizing:border-box}
+body{
+ margin:0;background:#15152d;color:white;
+ font-family:Arial;text-align:center;padding:12px
+}
+h1{color:#ffd84d}
+#battle{
+ max-width:480px;margin:auto;background:#25254a;
+ border:3px solid #ffd84d;border-radius:16px;padding:15px
+}
+.monster{font-size:75px;margin:10px}
+.health{
+ height:18px;background:#555;border-radius:15px;
+ overflow:hidden;margin:8px 0
+}
+.bar{height:100%;width:100%;background:#4be36b}
+.enemybar{background:#ff5555}
+button{
+ border:0;border-radius:10px;padding:13px;
+ margin:5px;font-size:17px;font-weight:bold;
+ background:#ffd84d;color:#222;touch-action:manipulation
+}
+#message{min-height:55px;color:#ffe66d;line-height:1.5}
+#score{color:#7dffb2}
 </style>
 </head>
 <body>
-<h1>🍄 SUPER MARIO ADVENTURE</h1>
-<div id="stats">
-<span>⭐ Score: <b id="score">0</b></span>
-<span>🍄 Mushrooms: <b id="mushrooms">0</b></span>
-<span>❤️ Lives: <b id="lives">3</b></span>
-</div>
 
-<canvas id="game" width="600" height="400"></canvas>
-<div id="message">Collect mushrooms and reach the flag!</div>
+<h1>🐲 MONSTER BATTLE</h1>
+<h3>🏆 Battle: <span id="round">1</span>/3</h3>
+<h3 id="score">⭐ Wins: 0</h3>
 
-<div class="controls">
-<button id="left">⬅️</button>
-<button id="jump">⬆️ JUMP</button>
-<button id="right">➡️</button>
+<div id="battle">
+ <h2>🧙 YOUR MONSTER</h2>
+ <div class="monster" id="hero">🐲</div>
+ <div>❤️ Health: <span id="heroHP">100</span></div>
+ <div class="health"><div class="bar" id="heroBar"></div></div>
+
+ <hr>
+
+ <h2>👹 ENEMY MONSTER</h2>
+ <div class="monster" id="enemy">👹</div>
+ <div>❤️ Health: <span id="enemyHP">100</span></div>
+ <div class="health"><div class="bar enemybar" id="enemyBar"></div></div>
+
+ <div id="message">Battle தொடங்கட்டும்! Attack செய்யுங்கள்!</div>
+
+ <button id="attack">⚔️ ATTACK</button>
+ <button id="special">🔥 SPECIAL ATTACK</button>
+ <button id="heal">❤️ HEAL</button>
+ <br>
+ <button id="next" hidden>NEXT BATTLE ➡️</button>
+ <button id="restart">🔄 RESTART</button>
 </div>
-<button id="restart">🔄 RESTART</button>
 
 <script>
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
-const scoreEl=document.getElementById("score");
-const mushEl=document.getElementById("mushrooms");
-const livesEl=document.getElementById("lives");
-const message=document.getElementById("message");
+const heroNames=["🐲","🦖","🦁"];
+const enemyNames=["👹","🐉","🦂"];
 
-let mario,items,enemies,score,mushrooms,lives,playing,camera;
-const ground=340;
-const worldWidth=1800;
+let heroHP,enemyHP,round,wins,playing;
+let specialReady=true;
+let potionReady=true;
+let waiting=false;
 
-function reset(){
- mario={x:50,y:270,vx:0,vy:0,w:32,h:42,onGround:false};
- items=[300,550,800,1100,1400].map(x=>({x,y:285,got:false}));
- enemies=[450,750,1000,1300,1550].map(x=>({x,y:308,dir:1,alive:true}));
- score=0;mushrooms=0;lives=3;playing=true;camera=0;
- message.textContent="Collect mushrooms and reach the flag!";
- update();draw();
+const $=id=>document.getElementById(id);
+
+function start(){
+ heroHP=100;
+ enemyHP=100;
+ round=1;
+ wins=0;
+ playing=true;
+ waiting=false;
+ specialReady=true;
+ potionReady=true;
+ $("next").hidden=true;
+ $("message").textContent="Battle தொடங்கட்டும்! Attack செய்யுங்கள்!";
+ update();
+ showMonsters();
+}
+
+function showMonsters(){
+ $("hero").textContent=heroNames[(round-1)%3];
+ $("enemy").textContent=enemyNames[(round-1)%3];
 }
 
 function update(){
- scoreEl.textContent=score;
- mushEl.textContent=mushrooms;
- livesEl.textContent=lives;
+ $("heroHP").textContent=heroHP;
+ $("enemyHP").textContent=enemyHP;
+ $("heroBar").style.width=heroHP+"%";
+ $("enemyBar").style.width=enemyHP+"%";
+ $("round").textContent=round;
+ $("score").textContent="⭐ Wins: "+wins;
 }
 
-function move(dir){
+function enemyTurn(){
  if(!playing)return;
- mario.vx=dir*4;
-}
-function stop(){mario.vx=0}
-function jump(){
- if(playing && mario.onGround){
-  mario.vy=-12;
-  mario.onGround=false;
+
+ const damage=10+Math.floor(Math.random()*11);
+ heroHP=Math.max(0,heroHP-damage);
+ $("message").textContent="👹 Enemy attacked! You lost "+damage+" HP.";
+ update();
+
+ if(heroHP<=0){
+  playing=false;
+  $("message").textContent="💀 You lost! Restart செய்து மீண்டும் முயற்சி செய்யுங்கள்.";
  }
 }
 
-function draw(){
- ctx.clearRect(0,0,600,400);
- ctx.save();
- ctx.translate(-camera,0);
+function attack(){
+ if(!playing || waiting)return;
 
- // Sky and clouds
- ctx.fillStyle="#75d9ff";
- ctx.fillRect(camera,0,600,400);
- ctx.font="35px Arial";
- [100,400,700,1000,1350,1650].forEach(x=>ctx.fillText("☁️",x,80));
+ const damage=15+Math.floor(Math.random()*16);
+ enemyHP=Math.max(0,enemyHP-damage);
+ $("message").textContent="⚔️ Great attack! Enemy lost "+damage+" HP.";
+ update();
+ checkWin();
 
- // Ground
- ctx.fillStyle="#36a832";
- ctx.fillRect(0,ground,worldWidth,60);
- ctx.fillStyle="#9b5428";
- ctx.fillRect(0,ground+15,worldWidth,45);
-
- // Platforms
- ctx.fillStyle="#bd762c";
- [220,620,950,1200].forEach(x=>ctx.fillRect(x,220,90,18));
-
- // Mushrooms
- items.forEach(it=>{
-  if(!it.got){
-   ctx.font="30px Arial";
-   ctx.fillText("🍄",it.x,it.y);
-  }
- });
-
- // Enemies
- enemies.forEach(e=>{
-  if(e.alive){
-   ctx.font="32px Arial";
-   ctx.fillText("👾",e.x,e.y+25);
-  }
- });
-
- // Finish flag
- ctx.font="55px Arial";
- ctx.fillText("🏁",1740,ground);
-
- // Mario
- ctx.font="38px Arial";
- ctx.fillText("🍄",mario.x,mario.y+35);
- ctx.restore();
+ if(playing)setTimeout(enemyTurn,700);
 }
 
-function finish(win){
- playing=false;
- mario.vx=0;
- message.textContent=win?
-  "🏆 YOU WIN! Mario Adventure completed!":
-  "💀 GAME OVER! Press Restart.";
+function special(){
+ if(!playing || waiting)return;
+
+ if(!specialReady){
+  $("message").textContent="🔥 Special Attack ஏற்கனவே பயன்படுத்திவிட்டீர்கள்!";
+  return;
+ }
+
+ specialReady=false;
+ const damage=35+Math.floor(Math.random()*16);
+ enemyHP=Math.max(0,enemyHP-damage);
+ $("message").textContent="🔥 SUPER ATTACK! Enemy lost "+damage+" HP!";
+ update();
+ checkWin();
+
+ if(playing)setTimeout(enemyTurn,700);
 }
 
-function loop(){
- if(playing){
-  mario.x+=mario.vx;
-  mario.vy+=0.55;
-  mario.y+=mario.vy;
+function heal(){
+ if(!playing || waiting)return;
 
-  mario.x=Math.max(0,Math.min(worldWidth-32,mario.x));
+ if(!potionReady){
+  $("message").textContent="Potion இல்லை!";
+  return;
+ }
 
-  if(mario.y+mario.h>=ground){
-   mario.y=ground-mario.h;
-   mario.vy=0;
-   mario.onGround=true;
-  }
+ if(heroHP===100){
+  $("message").textContent="உங்கள் Health ஏற்கனவே முழுமையாக உள்ளது!";
+  return;
+ }
 
-  // Platform landing
-  [220,620,950,1200].forEach(x=>{
-   if(mario.vy>=0 &&
-      mario.x+25>x && mario.x<x+90 &&
-      mario.y+mario.h>=202 && mario.y+mario.h<=225){
-    mario.y=202-mario.h;
-    mario.vy=0;
-    mario.onGround=true;
-   }
-  });
+ potionReady=false;
+ heroHP=Math.min(100,heroHP+30);
+ $("message").textContent="❤️ Potion பயன்படுத்தினீர்கள்! Health அதிகரித்தது.";
+ update();
 
-  // Collect mushrooms
-  items.forEach(it=>{
-   if(!it.got && Math.abs(mario.x-it.x)<35 &&
-      Math.abs(mario.y-it.y)<45){
-    it.got=true;
-    mushrooms++;
-    score+=10;
-    update();
-   }
-  });
+ setTimeout(enemyTurn,700);
+}
 
-  // Enemy collision
-  enemies.forEach(e=>{
-   if(e.alive && Math.abs(mario.x-e.x)<30 &&
-      Math.abs(mario.y-e.y)<35){
-    if(mario.vy>1 && mario.y<e.y-10){
-     e.alive=false;
-     mario.vy=-8;
-     score+=20;
-    }else{
-     e.alive=false;
-     lives--;
-     mario.x=Math.max(0,mario.x-80);
-     mario.y=ground-mario.h;
-     mario.vy=0;
-     update();
-     if(lives<=0)finish(false);
-    }
-   }
-  });
-
-  enemies.forEach(e=>{
-   if(e.alive){
-    e.x+=e.dir*1.2;
-    if(e.x<e.min || e.x>e.max)e.dir*=-1;
-   }
-  });
-
-  camera=Math.max(0,Math.min(worldWidth-600,mario.x-200));
-
-  if(mario.x>1710)finish(true);
+function checkWin(){
+ if(enemyHP<=0){
+  playing=false;
+  wins++;
   update();
+
+  if(round===3){
+   $("message").textContent="🏆 CHAMPION! மூன்று Battles-லும் வெற்றி பெற்றீர்கள்!";
+  }else{
+   $("message").textContent="🎉 Enemy defeated! அடுத்த Battle-க்கு தயாரா?";
+   $("next").hidden=false;
+  }
  }
- draw();
- requestAnimationFrame(loop);
 }
 
-// Set enemy patrol boundaries
-enemies=[];
-function setupEnemies(){
- enemies=[450,750,1000,1300,1550].map(x=>({
-  x,y:308,dir:1,alive:true,min:x-65,max:x+65
- }));
+function nextBattle(){
+ round++;
+ heroHP=100;
+ enemyHP=100;
+ playing=true;
+ specialReady=true;
+ potionReady=true;
+ $("next").hidden=true;
+ $("message").textContent="⚔️ Battle "+round+" தொடங்கியது!";
+ showMonsters();
+ update();
 }
 
-document.getElementById("left").onpointerdown=()=>move(-1);
-document.getElementById("right").onpointerdown=()=>move(1);
-["left","right"].forEach(id=>{
- document.getElementById(id).onpointerup=stop;
- document.getElementById(id).onpointerleave=stop;
- document.getElementById(id).onpointercancel=stop;
-});
-document.getElementById("jump").onpointerdown=jump;
-document.getElementById("restart").onclick=()=>{
- reset();setupEnemies();
-};
+$("attack").onclick=attack;
+$("special").onclick=special;
+$("heal").onclick=heal;
+$("next").onclick=nextBattle;
+$("restart").onclick=start;
 
-document.addEventListener("keydown",e=>{
- if(e.key==="ArrowLeft")move(-1);
- if(e.key==="ArrowRight")move(1);
- if(e.key===" "||e.key==="ArrowUp")jump();
-});
-document.addEventListener("keyup",e=>{
- if(e.key==="ArrowLeft"||e.key==="ArrowRight")stop();
-});
-
-reset();
-setupEnemies();
-requestAnimationFrame(loop);
+start();
 </script>
 </body>
 </html>
